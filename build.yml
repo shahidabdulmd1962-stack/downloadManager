@@ -1,0 +1,35 @@
+name: Build EXE
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install packages
+        run: pip install -U "yt-dlp[default]" imageio-ffmpeg pyinstaller
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $deno = (Get-Command deno).Source
+          pyinstaller --onefile --noconsole --name VideoDownloader `
+            --collect-all imageio_ffmpeg --collect-all yt_dlp_ejs `
+            --add-binary "$deno;." app.py
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: VideoDownloader
+          path: dist/VideoDownloader.exe
